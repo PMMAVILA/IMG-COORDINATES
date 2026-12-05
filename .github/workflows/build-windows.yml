@@ -18,7 +18,7 @@ jobs:
       - name: Pruebas
         run: python -m pytest -q
       - name: Compilar ejecutable portable
-        run: python -m PyInstaller --noconfirm --onefile --windowed --name IMG_COORDINATES --add-data "img_coordinates/fonts;img_coordinates/fonts" main.py
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name IMG_COORDINATES --add-data "img_coordinates/fonts;img_coordinates/fonts" --add-data "img_coordinates/assets;img_coordinates/assets" main.py
       - uses: actions/upload-artifact@v4
         with:
           name: IMG_COORDINATES-portable

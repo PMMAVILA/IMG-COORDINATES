@@ -8,7 +8,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from PIL import Image, ImageOps, ImageTk
 
-from . import core
+from . import audio, core
 
 APP_TITLE = "IMG COORDINATES"
 COLUMNS = (("file", "Archivo", 170), ("dt", "Fecha y hora", 130),
@@ -30,6 +30,7 @@ class App(tk.Tk):
         self.v_date, self.v_time = tk.StringVar(), tk.StringVar()
         self.v_lat, self.v_lon, self.v_label = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self._build()
+        audio.play_startup()
 
     # ------------------------------------------------------------ interfaz
     def _build(self) -> None:
@@ -224,6 +225,11 @@ class App(tk.Tk):
             messagebox.showwarning(APP_TITLE, msg + "\n\nErrores:\n" + "\n".join(errors[:12]))
         else:
             messagebox.showinfo(APP_TITLE, msg)
+
+
+    def destroy(self) -> None:
+        audio.stop()
+        super().destroy()
 
 
 def main() -> None:
