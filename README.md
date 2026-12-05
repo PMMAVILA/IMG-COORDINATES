@@ -3,7 +3,7 @@
 Aplicación de escritorio (Windows) de PMMAVILA DEV'S para marcar fotografías de campo
 con **fecha/hora y coordenadas** ingresadas manualmente, según el Anexo Técnico del contrato.
 
-- **Sello visual** en la esquina inferior derecha (fecha y hora, `lat,lon`, etiqueta), como el ejemplo del cliente:
+- **Sello visual** réplica del ejemplo del cliente: recuadro oscuro semitransparente en la esquina inferior derecha, texto ámbar con contorno rojo (tipografía DejaVu Sans incluida, licencia en `img_coordinates/fonts`):
   `02/12/2026 08:00` / `-6.3593,-76.7757` / `OR-SAN MARTIN`.
 - **Metadatos EXIF**: fecha de captura y GPS (opcional, activable).
 - Procesamiento individual o por lotes; datos distintos por foto o aplicados a varias a la vez.

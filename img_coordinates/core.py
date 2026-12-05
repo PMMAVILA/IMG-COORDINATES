@@ -11,12 +11,14 @@ import piexif
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 SUPPORTED_EXTENSIONS = (".jpg", ".jpeg", ".png")
-STAMP_COLOR = (255, 106, 0)      # naranja, como en el ejemplo del cliente
-STAMP_OUTLINE = (0, 0, 0)
-FONT_CANDIDATES = (
-    "arialbd.ttf", "Arial Bold.ttf", "DejaVuSans-Bold.ttf",
-    "LiberationSans-Bold.ttf", "FreeSansBold.ttf",
-)
+# Medidas tomadas del ejemplo del cliente (imagen de ~412x287 px útiles).
+STAMP_FILL = (237, 161, 53)       # relleno ámbar del texto
+STAMP_OUTLINE = (201, 33, 12)     # contorno rojo del texto
+STAMP_BOX_ALPHA = 0.28            # oscurecimiento (negro) del recuadro de fondo
+FONT_PATH = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"   # incluida en el proyecto
+EM_RATIO = 0.0492                 # tamaño de letra / ancho de referencia
+LINE_PITCH = 1.43                 # separación entre líneas, en em
+SUPERSAMPLE = 4                   # suavizado del texto
 
 
 # --------------------------------------------------------------- validación
@@ -64,37 +66,40 @@ def stamp_lines(dt: datetime, lat: float, lon: float, label: str = "") -> list[s
     return lines
 
 
-def _load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    for name in FONT_CANDIDATES:
-        try:
-            return ImageFont.truetype(name, size)
-        except OSError:
-            continue
-    return ImageFont.load_default(size)
-
-
 def draw_stamp(img: Image.Image, dt: datetime, lat: float, lon: float,
                label: str = "") -> Image.Image:
-    """Devuelve una copia de img con el sello en la esquina inferior derecha."""
+    """Copia de img con el sello del cliente: recuadro oscuro semitransparente
+    pegado a la esquina inferior derecha y texto ámbar con contorno rojo."""
     out = img.convert("RGB")
-    w, h = out.size
+    W, H = out.size
     lines = stamp_lines(dt, lat, lon, label)
-    size = max(10, round(min(w, h * 1.43) * 0.055))
-    draw = ImageDraw.Draw(out)
-    font = _load_font(size)
-    # Si alguna línea es muy larga (etiqueta extensa), reduce hasta que quepa.
-    while size > 10 and max(draw.textlength(s, font=font) for s in lines) > w * 0.92:
-        size -= 1
-        font = _load_font(size)
-    stroke = max(1, size // 12)
-    margin = round(w * 0.025)
-    line_h = round(size * 1.2)
-    y = h - margin - line_h * len(lines)
-    for s in lines:
-        x = w - margin - draw.textlength(s, font=font)
-        draw.text((x, y), s, font=font, fill=STAMP_COLOR,
-                  stroke_width=stroke, stroke_fill=STAMP_OUTLINE)
-        y += line_h
+    ss = SUPERSAMPLE
+    em = max(8.0, EM_RATIO * min(W, H * 1.435))
+    font = ImageFont.truetype(str(FONT_PATH), round(em * ss))
+    measure = ImageDraw.Draw(Image.new("L", (1, 1)))
+    # Si la etiqueta es muy larga, reduce hasta que el recuadro quepa en la foto.
+    while em > 8 and max(measure.textlength(t, font=font) for t in lines) / ss > W * 0.95:
+        em -= 0.5
+        font = ImageFont.truetype(str(FONT_PATH), round(em * ss))
+    widths = [measure.textlength(t, font=font) / ss for t in lines]
+    pad_x, pitch, cap = 0.12 * em, LINE_PITCH * em, 0.729 * em
+    box_w = round(max(widths) + 2 * pad_x)
+    box_h = round(cap + 0.24 * em + pitch * (len(lines) - 1) + 0.33 * em)
+    left, top = W - box_w, H - box_h
+    # 1) fondo: la foto original oscurecida
+    region = out.crop((left, top, W, H))
+    region = Image.blend(region, Image.new("RGB", region.size, (0, 0, 0)), STAMP_BOX_ALPHA)
+    # 2) texto a mayor resolución y reducido (bordes suaves, contorno fino)
+    layer = Image.new("RGBA", (box_w * ss, box_h * ss), (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer)
+    stroke = max(1, round(0.045 * em * ss))
+    for i, (t, wt) in enumerate(zip(lines, widths)):
+        baseline = (0.24 * em + cap + i * pitch) * ss
+        d.text(((box_w - pad_x - wt) * ss, baseline), t, font=font, anchor="ls",
+               fill=STAMP_FILL, stroke_width=stroke, stroke_fill=STAMP_OUTLINE)
+    layer = layer.resize((box_w, box_h), Image.LANCZOS)
+    region.paste(layer, (0, 0), layer)
+    out.paste(region, (left, top))
     return out
 
 
