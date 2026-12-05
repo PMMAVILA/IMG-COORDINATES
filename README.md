@@ -16,7 +16,7 @@ con **fecha/hora y coordenadas** ingresadas manualmente, según el Anexo Técnic
 pip install -r requirements.txt
 python main.py
 ```
-Ejecutable para Windows: `build_windows.bat` (genera `dist\IMG_COORDINATES.exe`).
+Ejecutable portable para Windows (un solo `.exe`, sin instalación): lo compila GitHub Actions en cada push (pestaña Actions → artefacto `IMG_COORDINATES-portable`), o localmente con `build_windows.bat`.
 
 ## Pruebas
 ```bash
