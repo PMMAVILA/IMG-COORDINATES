@@ -11,12 +11,12 @@ import piexif
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 SUPPORTED_EXTENSIONS = (".jpg", ".jpeg", ".png")
-# Medidas tomadas del ejemplo del cliente (imagen de ~412x287 px útiles).
-STAMP_FILL = (237, 161, 53)       # relleno ámbar del texto
-STAMP_OUTLINE = (201, 33, 12)     # contorno rojo del texto
-STAMP_BOX_ALPHA = 0.28            # oscurecimiento (negro) del recuadro de fondo
+# Medidas tomadas de la foto de ejemplo del cliente (2016x1512 px).
+STAMP_FILL = (252, 179, 52)       # relleno ámbar del texto
+STAMP_OUTLINE = (158, 41, 7)     # contorno rojo del texto
+STAMP_BOX_ALPHA = 0.31            # oscurecimiento (negro) del recuadro de fondo
 FONT_PATH = Path(__file__).parent / "fonts" / "DejaVuSans.ttf"   # incluida en el proyecto
-EM_RATIO = 0.0492                 # tamaño de letra / ancho de referencia
+EM_RATIO = 0.0202                 # tamaño de letra (~40 px en 2016 px de ancho)
 LINE_PITCH = 1.43                 # separación entre líneas, en em
 SUPERSAMPLE = 4                   # suavizado del texto
 
@@ -72,9 +72,10 @@ def draw_stamp(img: Image.Image, dt: datetime, lat: float, lon: float,
     pegado a la esquina inferior derecha y texto ámbar con contorno rojo."""
     out = img.convert("RGB")
     W, H = out.size
-    lines = stamp_lines(dt, lat, lon, label)
+    # el ejemplo usa guion largo (–) tanto en el signo menos como en la etiqueta
+    lines = [t.replace("-", "\u2013") for t in stamp_lines(dt, lat, lon, label)]
     ss = SUPERSAMPLE
-    em = max(8.0, EM_RATIO * min(W, H * 1.435))
+    em = max(8.0, EM_RATIO * min(W, H * 4 / 3))   # referencia: ancho de una foto 4:3
     font = ImageFont.truetype(str(FONT_PATH), round(em * ss))
     measure = ImageDraw.Draw(Image.new("L", (1, 1)))
     # Si la etiqueta es muy larga, reduce hasta que el recuadro quepa en la foto.
@@ -82,9 +83,9 @@ def draw_stamp(img: Image.Image, dt: datetime, lat: float, lon: float,
         em -= 0.5
         font = ImageFont.truetype(str(FONT_PATH), round(em * ss))
     widths = [measure.textlength(t, font=font) / ss for t in lines]
-    pad_x, pitch, cap = 0.12 * em, LINE_PITCH * em, 0.729 * em
+    pad_x, pitch, cap = 0.11 * em, LINE_PITCH * em, 0.729 * em
     box_w = round(max(widths) + 2 * pad_x)
-    box_h = round(cap + 0.24 * em + pitch * (len(lines) - 1) + 0.33 * em)
+    box_h = round(cap + 0.30 * em + pitch * (len(lines) - 1) + 0.43 * em)
     left, top = W - box_w, H - box_h
     # 1) fondo: la foto original oscurecida
     region = out.crop((left, top, W, H))
@@ -92,9 +93,9 @@ def draw_stamp(img: Image.Image, dt: datetime, lat: float, lon: float,
     # 2) texto a mayor resolución y reducido (bordes suaves, contorno fino)
     layer = Image.new("RGBA", (box_w * ss, box_h * ss), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    stroke = max(1, round(0.045 * em * ss))
+    stroke = max(1, round(0.055 * em * ss))
     for i, (t, wt) in enumerate(zip(lines, widths)):
-        baseline = (0.24 * em + cap + i * pitch) * ss
+        baseline = (0.30 * em + cap + i * pitch) * ss
         d.text(((box_w - pad_x - wt) * ss, baseline), t, font=font, anchor="ls",
                fill=STAMP_FILL, stroke_width=stroke, stroke_fill=STAMP_OUTLINE)
     layer = layer.resize((box_w, box_h), Image.LANCZOS)
